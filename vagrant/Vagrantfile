@@ -1,0 +1,49 @@
+require "yaml"
+
+CONFIG_PATH = File.join(File.dirname(__FILE__), "config.yml")
+CONFIG = File.exist?(CONFIG_PATH) ? YAML.load_file(CONFIG_PATH) : {}
+
+BOX_NAME     = CONFIG["box_name"]     || "devops-test-stand-ubuntu24-k3s"
+SSH_USERNAME = CONFIG["ssh_username"] || "vagrant"
+SSH_PASSWORD = CONFIG["ssh_password"] || "vagrant"
+MASTER_IP    = CONFIG["master_ip"]    || "192.168.56.10"
+WORKER_IP    = CONFIG["worker_ip"]    || "192.168.56.11"
+VM_MEMORY    = CONFIG["vm_memory"]    || 4096
+VM_CPUS      = CONFIG["vm_cpus"]      || 2
+
+Vagrant.configure("2") do |config|
+  config.vm.box = BOX_NAME
+
+  config.ssh.username = SSH_USERNAME
+  config.ssh.password = SSH_PASSWORD
+  config.ssh.insert_key = true
+
+  {
+    "master" => MASTER_IP,
+    "worker" => WORKER_IP
+  }.each do |name, ip|
+    config.vm.define name do |node|
+      node.vm.hostname = name
+      node.vm.network "private_network", ip: ip
+
+      node.vm.provider "virtualbox" do |vb|
+        vb.name = name
+        vb.memory = VM_MEMORY
+        vb.cpus = VM_CPUS
+      end
+
+      node.vm.provision "shell", inline: <<-SHELL
+        set -eux
+        sudo mkdir -p /vagrant/shared
+      SHELL
+
+      node.vm.provision "ansible_local" do |ansible|
+        ansible.playbook = "playbooks/site.yml"
+        ansible.install = false
+        ansible.compatibility_mode = "2.0"
+        ansible.verbose = "v"
+        ansible.limit = name
+      end
+    end
+  end
+end

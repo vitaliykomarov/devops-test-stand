@@ -1,0 +1,31 @@
+---
+- name: Test ansible_local inside VM
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Create test file with hostname
+      copy:
+        dest: /tmp/ansible_local_works.txt
+        content: "ansible_local works on {{ inventory_hostname }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Show hostname
+      command: hostname
+      register: hostname_output
+      changed_when: false
+
+    - name: Print hostname
+      debug:
+        var: hostname_output.stdout
+
+    - name: Show ansible version
+      command: ansible --version
+      register: ansible_version_output
+      changed_when: false
+
+    - name: Print ansible version
+      debug:
+        var: ansible_version_output.stdout_lines

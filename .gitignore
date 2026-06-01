@@ -1,0 +1,7 @@
+packer/variables.auto.pkrvars.hcl
+vagrant/config.yml
+vagrant/shared/
+packer/files/k3s/install.sh
+packer/files/k3s/k3s
+packer/files/k3s/k3s-airgap-images-*.tar.zst
+*.box

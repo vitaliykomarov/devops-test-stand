@@ -1,0 +1,44 @@
+---
+- name: Verify cluster state on master
+  hosts: localhost
+  connection: local
+  become: true
+
+  tasks:
+    - name: Wait until both nodes are visible
+      shell: kubectl get nodes --no-headers
+      register: kubectl_nodes_visible
+      retries: 18
+      delay: 10
+      until:
+        - kubectl_nodes_visible.rc == 0
+        - "'master' in kubectl_nodes_visible.stdout"
+        - "'worker' in kubectl_nodes_visible.stdout"
+      changed_when: false
+
+    - name: Wait until master node is Ready
+      shell: kubectl get nodes --no-headers
+      register: kubectl_master_ready
+      retries: 18
+      delay: 10
+      until:
+        - kubectl_master_ready.stdout is search('master\\s+Ready')
+      changed_when: false
+
+    - name: Wait until worker node is Ready
+      shell: kubectl get nodes --no-headers
+      register: kubectl_worker_ready
+      retries: 18
+      delay: 10
+      until:
+        - kubectl_worker_ready.stdout is search('worker\\s+Ready')
+      changed_when: false
+
+    - name: Show final cluster state
+      shell: kubectl get nodes -o wide
+      register: kubectl_nodes_final
+      changed_when: false
+
+    - name: Print final cluster state
+      debug:
+        var: kubectl_nodes_final.stdout_lines

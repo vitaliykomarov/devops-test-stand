@@ -1,0 +1,22 @@
+#cloud-config
+autoinstall:
+  version: 1
+  identity:
+    hostname: ubuntu24-base
+    username: vagrant
+    password: "$6$76z7NwdWbee8fU3f$6u1.Pj0YcRk6RXqidipVN7bKYMNoer2LszaG7r.X5sPa7xve.EpuMBIUewkxuy9GdhD/LR/ioAxgbC9yGTId/."
+  ssh:
+    install-server: true
+    allow-pw: true
+    authorized-keys:
+      - ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEA6NF8iallvQVp22WDkTkyrtvp9eWW6A8YVr+kz4TjGYe7gHzIw+niNltGEFHzD8+v1I2YJ6oXevct1YeS0o9HZyN1Q9qgCgzUFtdOKLv6IedplqoPkcmF0aYet2PkEDo3MlTBckFXPITAMzF8dJSIFo9D8HfdOV0IAdx4O7PtixWKn5y2hMNG0zQPyUecp4pzC6kivAIhyfHilFR61RGL+GPXQ2MWZWFYbAGjyiYJnAmCP3NOTd0jMZEnDkbUvxhMmBYSdETk1rRgm+R4LOzFUGaHqHDLKLX+FIPKcF96hrucXzcWyLbIbEgE98OHlnVYCzRdK8jlqm8tehUc9c9WhQ== vagrant insecure public key
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: Europe/Moscow
+  packages:
+    - sudo
+    - openssh-server
+  late-commands:
+  - curtin in-target --target=/target -- bash -c "echo 'vagrant ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/vagrant"
+  - curtin in-target --target=/target -- chmod 440 /etc/sudoers.d/vagrant

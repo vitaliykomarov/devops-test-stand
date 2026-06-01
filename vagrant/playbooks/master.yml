@@ -1,0 +1,57 @@
+---
+- name: Configure master node
+  hosts: master
+  become: true
+
+  vars:
+    k3s_bin_src: /opt/k3s/k3s
+    k3s_install_src: /opt/k3s/install.sh
+    k3s_airgap_src: /opt/k3s/k3s-airgap-images-amd64.tar.zst
+    k3s_bin_dst: /usr/local/bin/k3s
+    k3s_install_dst: /usr/local/bin/install-k3s.sh
+    k3s_images_dir: /var/lib/rancher/k3s/agent/images
+
+  tasks:
+    - name: Copy k3s binary to system path
+      copy:
+        src: "{{ k3s_bin_src }}"
+        dest: "{{ k3s_bin_dst }}"
+        mode: "0755"
+        remote_src: true
+
+    - name: Copy k3s install script to system path
+      copy:
+        src: "{{ k3s_install_src }}"
+        dest: "{{ k3s_install_dst }}"
+        mode: "0755"
+        remote_src: true
+
+    - name: Copy airgap images to k3s images directory
+      copy:
+        src: "{{ k3s_airgap_src }}"
+        dest: "{{ k3s_images_dir }}/k3s-airgap-images-amd64.tar.zst"
+        mode: "0644"
+        remote_src: true
+
+    - name: Install k3s server
+      shell: INSTALL_K3S_SKIP_DOWNLOAD=true {{ k3s_install_dst }}
+      args:
+        creates: /etc/systemd/system/k3s.service
+
+    - name: Enable and start k3s
+      systemd:
+        name: k3s
+        enabled: true
+        state: started
+
+    - name: Wait for token file
+      wait_for:
+        path: /var/lib/rancher/k3s/server/token
+        timeout: 120
+
+    - name: Copy token to shared folder
+      copy:
+        src: /var/lib/rancher/k3s/server/token
+        dest: /vagrant/shared/node-token
+        mode: "0644"
+        remote_src: true

@@ -1,0 +1,60 @@
+---
+- name: Configure worker node
+  hosts: worker
+  become: true
+
+  vars:
+    master_ip: 192.168.56.10
+    k3s_bin_src: /opt/k3s/k3s
+    k3s_install_src: /opt/k3s/install.sh
+    k3s_airgap_src: /opt/k3s/k3s-airgap-images-amd64.tar.zst
+    k3s_bin_dst: /usr/local/bin/k3s
+    k3s_install_dst: /usr/local/bin/install-k3s.sh
+    k3s_images_dir: /var/lib/rancher/k3s/agent/images
+
+  tasks:
+    - name: Wait for token from master
+      wait_for:
+        path: /vagrant/shared/node-token
+        timeout: 180
+
+    - name: Read token
+      shell: cat /vagrant/shared/node-token
+      register: k3s_token
+      changed_when: false
+
+    - name: Copy k3s binary to system path
+      copy:
+        src: "{{ k3s_bin_src }}"
+        dest: "{{ k3s_bin_dst }}"
+        mode: "0755"
+        remote_src: true
+
+    - name: Copy k3s install script to system path
+      copy:
+        src: "{{ k3s_install_src }}"
+        dest: "{{ k3s_install_dst }}"
+        mode: "0755"
+        remote_src: true
+
+    - name: Copy airgap images to k3s images directory
+      copy:
+        src: "{{ k3s_airgap_src }}"
+        dest: "{{ k3s_images_dir }}/k3s-airgap-images-amd64.tar.zst"
+        mode: "0644"
+        remote_src: true
+
+    - name: Install k3s agent
+      shell: >
+        INSTALL_K3S_SKIP_DOWNLOAD=true
+        K3S_URL=https://{{ master_ip }}:6443
+        K3S_TOKEN={{ k3s_token.stdout }}
+        {{ k3s_install_dst }}
+      args:
+        creates: /etc/systemd/system/k3s-agent.service
+
+    - name: Enable and start k3s-agent
+      systemd:
+        name: k3s-agent
+        enabled: true
+        state: started
